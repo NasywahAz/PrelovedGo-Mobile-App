@@ -1,61 +1,77 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 
-const daftarBarang = [
-  {
-    id: 1,
-    nama: "Laptop Asus VivoBook",
-    kondisi: "Bekas - Sangat Baik",
-    harga: 10000000,
-    lokasi: "Batu",
-  },
-  {
-    id: 2,
-    nama: "Kemeja Flanel",
-    kondisi: "Bekas - Seperti Baru",
-    harga: 85000,
-    lokasi: "Malang",
-  },
-  {
-    id: 3,
-    nama: "iPhone 13",
-    kondisi: "Bekas - Sangat Baik",
-    harga: 6500000,
-    lokasi: "Malang",
-  },
-  {
-    id: 4,
-    nama: "Tas Ransel Kuliah",
-    kondisi: "Bekas - Baik",
-    harga: 150000,
-    lokasi: "Batu",
-  },
-  {
-    id: 5,
-    nama: "Buku Catatan A5",
-    kondisi: "Bekas - Seperti Baru",
-    harga: 20000,
-    lokasi: "Malang",
-  },
-  {
-    id: 6,
-    nama: "Headset Gaming",
-    kondisi: "Bekas - Sangat Baik",
-    harga: 250000,
-    lokasi: "Malang",
-  },
-];
+import type { ApiBarang } from "../../types/barang";
 
 export default function DetailProduk() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const barang = daftarBarang.find((item) => item.id === Number(id));
+  const [barang, setBarang] = useState<ApiBarang | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!barang) {
+  useEffect(() => {
+    const ambilDetailBarang = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const response = await fetch(`https://dummyjson.com/products/${id}`);
+
+        if (!response.ok) {
+          throw new Error("Gagal mengambil detail produk");
+        }
+
+        const data: ApiBarang = await response.json();
+
+        setBarang(data);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "Terjadi kesalahan");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (id) {
+      ambilDetailBarang();
+    }
+  }, [id]);
+
+  if (isLoading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text>Barang tidak ditemukan.</Text>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <ActivityIndicator size="large" color="#2E8B57" />
+        <Text style={{ marginTop: 12 }}>Memuat detail produk...</Text>
+      </View>
+    );
+  }
+
+  if (error || !barang) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Text>{error || "Barang tidak ditemukan."}</Text>
+
         <Pressable onPress={() => router.back()}>
           <Text style={{ color: "#2E8B57", marginTop: 12 }}>Kembali</Text>
         </Pressable>
@@ -64,29 +80,35 @@ export default function DetailProduk() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FFFFFF", padding: 20 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: "#FFFFFF" }}
+      contentContainerStyle={{ padding: 20 }}
+    >
       <Pressable
         onPress={() => router.back()}
-        style={{ flexDirection: "row", alignItems: "center", marginBottom: 24 }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          marginBottom: 24,
+        }}
       >
         <Ionicons name="arrow-back" size={24} color="#2E8B57" />
         <Text style={{ marginLeft: 8, fontSize: 16 }}>Kembali</Text>
       </Pressable>
 
-      <View
+      <Image
+        source={{ uri: barang.thumbnail }}
         style={{
-          height: 200,
+          width: "100%",
+          height: 220,
           backgroundColor: "#D8F3E2",
-          justifyContent: "center",
-          alignItems: "center",
           borderRadius: 12,
           marginBottom: 20,
         }}
-      >
-        <Ionicons name="image-outline" size={80} color="#2E8B57" />
-      </View>
+        resizeMode="contain"
+      />
 
-      <Text style={{ fontSize: 23, fontWeight: "bold" }}>{barang.nama}</Text>
+      <Text style={{ fontSize: 23, fontWeight: "bold" }}>{barang.title}</Text>
 
       <Text
         style={{
@@ -96,16 +118,18 @@ export default function DetailProduk() {
           marginTop: 12,
         }}
       >
-        Rp{barang.harga.toLocaleString("id-ID")}
+        US$ {barang.price.toLocaleString("en-US")}
       </Text>
 
       <Text style={{ marginTop: 16, fontSize: 16 }}>
-        Kondisi: {barang.kondisi}
+        Kategori: {barang.category}
       </Text>
 
-      <Text style={{ marginTop: 8, fontSize: 16 }}>
-        Lokasi: {barang.lokasi}
+      <Text style={{ marginTop: 12, fontSize: 16 }}>Deskripsi:</Text>
+
+      <Text style={{ marginTop: 8, fontSize: 15, lineHeight: 23 }}>
+        {barang.description}
       </Text>
-    </View>
+    </ScrollView>
   );
 }
