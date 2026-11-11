@@ -3,99 +3,96 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { styles } from "../constants/styles";
+import { ambilDaftarBarang } from "../services/api";
+import type { ApiBarang } from "../types/barang";
 
-type KategoriBarang = "Elektronik" | "Fashion" | "Alat Tulis";
-
-type KondisiBarang =
-  | "Bekas - Seperti Baru"
-  | "Bekas - Sangat Baik"
-  | "Bekas - Baik";
+type KategoriBarang = "Elektronik" | "Fashion" | "Alat Tulis" | "Lainnya";
 
 type FilterKategori = "Semua" | KategoriBarang;
 
 interface Barang {
   id: number;
   nama: string;
-  kondisi: KondisiBarang;
+  kondisi: string;
   harga: number;
   lokasi: string;
   kategori: KategoriBarang;
 }
 
-const daftarBarang: Barang[] = [
-  {
-    id: 1,
-    nama: "Laptop Asus VivoBook",
-    kondisi: "Bekas - Sangat Baik",
-    harga: 10000000,
-    lokasi: "Batu",
-    kategori: "Elektronik",
-  },
-  {
-    id: 2,
-    nama: "Kemeja Flanel",
-    kondisi: "Bekas - Seperti Baru",
-    harga: 85000,
-    lokasi: "Malang",
-    kategori: "Fashion",
-  },
-  {
-    id: 3,
-    nama: "iPhone 13",
-    kondisi: "Bekas - Sangat Baik",
-    harga: 6500000,
-    lokasi: "Malang",
-    kategori: "Elektronik",
-  },
-  {
-    id: 4,
-    nama: "Tas Ransel Kuliah",
-    kondisi: "Bekas - Baik",
-    harga: 150000,
-    lokasi: "Batu",
-    kategori: "Fashion",
-  },
-  {
-    id: 5,
-    nama: "Buku Catatan A5",
-    kondisi: "Bekas - Seperti Baru",
-    harga: 20000,
-    lokasi: "Malang",
-    kategori: "Alat Tulis",
-  },
-  {
-    id: 6,
-    nama: "Headset Gaming",
-    kondisi: "Bekas - Sangat Baik",
-    harga: 250000,
-    lokasi: "Malang",
-    kategori: "Elektronik",
-  },
-];
-
 const daftarKategori: KategoriBarang[] = [
   "Elektronik",
   "Fashion",
   "Alat Tulis",
+  "Lainnya",
 ];
 
 const formatHarga = (harga: number): string => {
-  return "Rp" + harga.toLocaleString("id-ID");
+  return "US$ " + harga.toLocaleString("en-US");
+};
+
+const ubahDataBarang = (data: ApiBarang[]): Barang[] => {
+  return data.map((item) => {
+    const kategoriAPI = item.category.toLowerCase();
+
+    let kategori: KategoriBarang = "Lainnya";
+
+    if (
+      kategoriAPI.includes("smartphone") ||
+      kategoriAPI.includes("laptop") ||
+      kategoriAPI.includes("electronics")
+    ) {
+      kategori = "Elektronik";
+    } else if (
+      kategoriAPI.includes("mens") ||
+      kategoriAPI.includes("womens") ||
+      kategoriAPI.includes("tops") ||
+      kategoriAPI.includes("shirt") ||
+      kategoriAPI.includes("shoe")
+    ) {
+      kategori = "Fashion";
+    }
+
+    return {
+      id: item.id,
+      nama: item.title,
+      kondisi: "Informasi kondisi belum tersedia",
+      harga: item.price,
+      lokasi: "Lokasi belum tersedia",
+      kategori,
+    };
+  });
 };
 
 export default function Home() {
   const [kataKunci, setKataKunci] = useState("");
   const [kategoriAktif, setKategoriAktif] = useState<FilterKategori>("Semua");
+
   const [barangTersedia, setBarangTersedia] = useState<Barang[]>([]);
-
   const [isLoading, setIsLoading] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setBarangTersedia(daftarBarang);
-      setIsLoading(false);
-    }, 800);
+  const [error, setError] = useState("");
 
-    return () => clearTimeout(timer);
+  useEffect(() => {
+    const muatBarang = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const dataAPI = await ambilDaftarBarang();
+        const hasilPemetaan = ubahDataBarang(dataAPI);
+
+        setBarangTersedia(hasilPemetaan);
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Terjadi kesalahan saat mengambil barang",
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    muatBarang();
   }, []);
 
   const barangDitampilkan = barangTersedia.filter((barang) => {
@@ -166,6 +163,8 @@ export default function Home() {
 
         {isLoading ? (
           <Text>Memuat barang...</Text>
+        ) : error ? (
+          <Text>{error}</Text>
         ) : barangDitampilkan.length === 0 ? (
           <Text>Barang tidak ditemukan.</Text>
         ) : (
