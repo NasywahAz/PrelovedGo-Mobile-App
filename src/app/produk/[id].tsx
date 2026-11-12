@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { ambilDetailBarang } from "../../services/api";
 
 import type { ApiBarang } from "../../types/barang";
 
@@ -20,30 +21,41 @@ export default function DetailProduk() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const ambilDetailBarang = async () => {
-      try {
-        setIsLoading(true);
-        setError("");
+    const muatDetailBarang = () => {
+      if (!id) return;
 
-        const response = await fetch(`https://dummyjson.com/products/${id}`);
+      setIsLoading(true);
+      setError("");
 
-        if (!response.ok) {
-          throw new Error("Gagal mengambil detail produk");
-        }
+      ambilDetailBarang(id)
+        .then((data) => {
+          setBarang(data);
+        })
+        .catch((error: unknown) => {
+          const pesanError =
+            error instanceof Error ? error.message.toLowerCase() : "";
 
-        const data: ApiBarang = await response.json();
-
-        setBarang(data);
-      } catch (error) {
-        setError(error instanceof Error ? error.message : "Terjadi kesalahan");
-      } finally {
-        setIsLoading(false);
-      }
+          if (
+            pesanError.includes("failed to fetch") ||
+            pesanError.includes("network request failed")
+          ) {
+            setError(
+              "Tidak dapat terhubung ke server. Periksa koneksi internet Anda, lalu coba kembali.",
+            );
+          } else {
+            setError(
+              error instanceof Error
+                ? error.message
+                : "Terjadi kesalahan. Silakan coba kembali.",
+            );
+          }
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
     };
 
-    if (id) {
-      ambilDetailBarang();
-    }
+    muatDetailBarang();
   }, [id]);
 
   if (isLoading) {
@@ -72,7 +84,15 @@ export default function DetailProduk() {
       >
         <Text>{error || "Barang tidak ditemukan."}</Text>
 
-        <Pressable onPress={() => router.back()}>
+        <Pressable
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/home");
+            }
+          }}
+        >
           <Text style={{ color: "#2E8B57", marginTop: 12 }}>Kembali</Text>
         </Pressable>
       </View>
