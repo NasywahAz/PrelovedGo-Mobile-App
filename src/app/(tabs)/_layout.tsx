@@ -1,7 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import type { ColorValue, OpaqueColorValue } from "react-native";
 
 const hijau = "#2E8B57";
+const abu = "#777777";
+
+function resolveIconColor(color: ColorValue): string | OpaqueColorValue {
+  if (color == null || typeof color === "number") {
+    return abu;
+  }
+  return color;
+}
 
 export default function TabLayout() {
   return (
@@ -9,7 +18,7 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: hijau,
-        tabBarInactiveTintColor: "#777777",
+        tabBarInactiveTintColor: abu,
         tabBarStyle: { height: 62, paddingTop: 6, paddingBottom: 6 },
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
       }}
@@ -19,7 +28,11 @@ export default function TabLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+            <Ionicons
+              name="home-outline"
+              size={size}
+              color={resolveIconColor(color)}
+            />
           ),
         }}
       />
@@ -31,7 +44,7 @@ export default function TabLayout() {
             <Ionicons
               name="chatbubble-ellipses-outline"
               size={size}
-              color={color}
+              color={resolveIconColor(color)}
             />
           ),
         }}
@@ -41,7 +54,11 @@ export default function TabLayout() {
         options={{
           title: "Keranjang",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cart-outline" size={size} color={color} />
+            <Ionicons
+              name="cart-outline"
+              size={size}
+              color={resolveIconColor(color)}
+            />
           ),
         }}
       />
@@ -50,7 +67,11 @@ export default function TabLayout() {
         options={{
           title: "Profil",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+            <Ionicons
+              name="person-outline"
+              size={size}
+              color={resolveIconColor(color)}
+            />
           ),
         }}
       />
