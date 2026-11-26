@@ -14,7 +14,7 @@ export default function Login() {
       return;
     }
 
-    router.replace("/home");
+    router.replace("/");
   };
 
   return (

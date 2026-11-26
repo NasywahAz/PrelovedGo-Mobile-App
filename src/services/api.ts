@@ -1,5 +1,6 @@
 import type { ApiBarang, ApiBarangResponse } from "../types/barang";
 
+
 const API_URL = "https://dummyjson.com/products";
 
 export async function ambilDaftarBarang(): Promise<ApiBarang[]> {
@@ -32,3 +33,5 @@ export function ambilDetailBarang(id: string): Promise<ApiBarang> {
       });
   });
 }
+
+

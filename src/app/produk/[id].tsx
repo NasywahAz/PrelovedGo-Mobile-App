@@ -89,7 +89,7 @@ export default function DetailProduk() {
             if (router.canGoBack()) {
               router.back();
             } else {
-              router.replace("/home");
+              router.replace("/(tabs)");
             }
           }}
         >

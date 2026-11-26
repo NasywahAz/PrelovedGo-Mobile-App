@@ -2,9 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { styles } from "../constants/styles";
-import { ambilDaftarBarang } from "../services/api";
-import type { ApiBarang } from "../types/barang";
+import { styles } from "../../constants/styles";
+import { ambilDaftarBarang } from "../../services/api";
+import type { ApiBarang } from "../../types/barang";
 
 type KategoriBarang = "Elektronik" | "Fashion" | "Alat Tulis" | "Lainnya";
 
@@ -207,32 +207,6 @@ export default function Home() {
           </View>
         )}
       </ScrollView>
-
-      <View style={styles.bottomNavigation}>
-        <Pressable style={styles.navItem}>
-          <Ionicons name="home" size={24} color="#2E8B57" />
-
-          <Text style={styles.activeNavText}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem}>
-          <Ionicons name="chatbubble-outline" size={24} color="#777" />
-
-          <Text style={styles.navText}>Chat</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem}>
-          <Ionicons name="cart-outline" size={24} color="#777" />
-
-          <Text style={styles.navText}>Keranjang</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem}>
-          <Ionicons name="person-outline" size={24} color="#777" />
-
-          <Text style={styles.navText}>Profile</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
