@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { supabase } from "../../../lib/supabase";
 import { styles } from "../../constants/styles";
 import { ambilDaftarBarang } from "../../services/api";
 import type { ApiBarang } from "../../types/barang";
@@ -93,6 +94,26 @@ export default function Home() {
     };
 
     muatBarang();
+  }, []);
+
+  useEffect(() => {
+    const tesKoneksiSupabase = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+
+        if (error) {
+          console.log("Supabase connection error:", error.message);
+          return;
+        }
+
+        console.log("Supabase berhasil diakses!");
+        console.log("Session:", data.session);
+      } catch (error) {
+        console.log("Gagal mengakses Supabase:", error);
+      }
+    };
+
+    tesKoneksiSupabase();
   }, []);
 
   const barangDitampilkan = barangTersedia.filter((barang) => {

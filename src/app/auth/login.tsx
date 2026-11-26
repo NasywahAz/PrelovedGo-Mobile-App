@@ -1,20 +1,44 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { supabase } from "../../../lib/supabase";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = () => {
-    console.log("TOMBOL LOGIN DITEKAN");
-
+  const handleLogin = async () => {
     if (email.trim() === "" || password.trim() === "") {
       Alert.alert("Peringatan", "Email dan password harus diisi.");
       return;
     }
 
-    router.replace("/");
+    try {
+      setIsLoading(true);
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        Alert.alert("Login Gagal", error.message);
+        return;
+      }
+
+      Alert.alert("Berhasil", "Selamat datang di PrelovedGo!");
+      router.replace("/");
+    } catch (error) {
+      Alert.alert(
+        "Kesalahan",
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat login.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -82,14 +106,24 @@ export default function Login() {
 
       <Pressable
         onPress={handleLogin}
+        disabled={isLoading}
         style={{
           backgroundColor: "#2E8B57",
           padding: 15,
           borderRadius: 8,
           alignItems: "center",
+          opacity: isLoading ? 0.6 : 1,
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>Login</Text>
+        <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+          {isLoading ? "Memproses..." : "Login"}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={() => router.push("/auth/register")}
+        style={{ marginTop: 20, alignItems: "center" }}
+      >
+        <Text style={{ color: "#2E8B57" }}>Belum punya akun? Register</Text>
       </Pressable>
     </View>
   );
