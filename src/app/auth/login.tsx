@@ -17,7 +17,7 @@ export default function Login() {
     try {
       setIsLoading(true);
 
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -26,6 +26,9 @@ export default function Login() {
         Alert.alert("Login Gagal", error.message);
         return;
       }
+
+      console.log("Login berhasil:", data.user?.email);
+      console.log("Session tersedia:", !!data.session);
 
       Alert.alert("Berhasil", "Selamat datang di PrelovedGo!");
       router.replace("/");
