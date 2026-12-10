@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import * as Location from "expo-location";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { styles } from "../../constants/styles";
 
@@ -13,6 +14,56 @@ export default function TambahBarang() {
   const [harga, setHarga] = useState("");
   const [kategori, setKategori] = useState("");
   const [kondisi, setKondisi] = useState("");
+  const [lokasi, setLokasi] = useState("");
+  const [memuatLokasi, setMemuatLokasi] = useState(false);
+  const [errorLokasi, setErrorLokasi] = useState("");
+
+  const deteksiLokasi = async () => {
+    try {
+      setMemuatLokasi(true);
+      setErrorLokasi("");
+
+      const { status } = await Location.requestForegroundPermissionsAsync();
+
+      if (status !== "granted") {
+        setErrorLokasi("Izin lokasi tidak diberikan.");
+        return;
+      }
+
+      const posisi = await Location.getCurrentPositionAsync({});
+
+      const alamat = await Location.reverseGeocodeAsync({
+        latitude: posisi.coords.latitude,
+        longitude: posisi.coords.longitude,
+      });
+
+      if (alamat.length > 0) {
+        const dataAlamat = alamat[0];
+
+        const hasilLokasi = [
+          dataAlamat.district,
+          dataAlamat.subregion,
+          dataAlamat.city,
+        ]
+          .filter(Boolean)
+          .filter((item, index, array) => array.indexOf(item) === index)
+          .join(", ");
+
+        setLokasi(hasilLokasi || "Lokasi berhasil dideteksi");
+      } else {
+        setErrorLokasi("Alamat tidak ditemukan.");
+      }
+    } catch (error) {
+      console.log("ERROR LOKASI:", error);
+      setErrorLokasi("Gagal mendeteksi lokasi.");
+    } finally {
+      setMemuatLokasi(false);
+    }
+  };
+
+  useEffect(() => {
+    deteksiLokasi();
+  }, []);
 
   return (
     <ScrollView
@@ -138,22 +189,36 @@ export default function TambahBarang() {
         ))}
       </View>
 
-      {/* Lokasi sementara */}
+      {/* Lokasi Barang */}
       <Text style={{ fontWeight: "bold", marginBottom: 8 }}>Lokasi Barang</Text>
+
       <View
         style={{
-          flexDirection: "row",
-          alignItems: "center",
           padding: 14,
           backgroundColor: "#F1F1F1",
           borderRadius: 10,
           marginBottom: 24,
         }}
       >
-        <Ionicons name="location-outline" size={22} color="#2E8B57" />
-        <Text style={{ marginLeft: 8, color: "#777" }}>
-          Lokasi akan dideteksi otomatis
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Ionicons name="location-outline" size={22} color="#2E8B57" />
+
+          <Text style={{ marginLeft: 8, flex: 1, color: "#555" }}>
+            {memuatLokasi
+              ? "Mendeteksi lokasi..."
+              : lokasi || "Lokasi belum tersedia"}
+          </Text>
+        </View>
+
+        {errorLokasi !== "" && (
+          <Text style={{ color: "red", marginTop: 8 }}>{errorLokasi}</Text>
+        )}
+
+        <Pressable onPress={deteksiLokasi} style={{ marginTop: 12 }}>
+          <Text style={{ color: "#2E8B57", fontWeight: "bold" }}>
+            Deteksi Ulang Lokasi
+          </Text>
+        </Pressable>
       </View>
 
       {/* Tombol Simpan */}
