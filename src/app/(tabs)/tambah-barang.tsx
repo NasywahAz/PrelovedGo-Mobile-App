@@ -1,7 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { supabase } from "../../../lib/supabase";
 import { styles } from "../../constants/styles";
 
 const kategoriBarang = ["Elektronik", "Fashion", "Alat Tulis", "Lainnya"];
@@ -49,7 +57,10 @@ export default function TambahBarang() {
           .filter((item, index, array) => array.indexOf(item) === index)
           .join(", ");
 
-        setLokasi(hasilLokasi || "Lokasi berhasil dideteksi");
+        setLokasi(
+          hasilLokasi ||
+            `${posisi.coords.latitude.toFixed(5)}, ${posisi.coords.longitude.toFixed(5)}`,
+        );
       } else {
         setErrorLokasi("Alamat tidak ditemukan.");
       }
@@ -64,6 +75,66 @@ export default function TambahBarang() {
   useEffect(() => {
     deteksiLokasi();
   }, []);
+
+  const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const simpanBarang = async () => {
+    if (
+      !nama.trim() ||
+      !deskripsi.trim() ||
+      !harga.trim() ||
+      !kategori ||
+      !kondisi ||
+      !lokasi
+    ) {
+      Alert.alert("Peringatan", "Semua informasi barang harus diisi.");
+      return;
+    }
+
+    const hargaAngka = Number(harga);
+
+    if (!Number.isFinite(hargaAngka) || hargaAngka <= 0) {
+      Alert.alert("Peringatan", "Masukkan harga yang valid.");
+      return;
+    }
+
+    try {
+      setSedangMenyimpan(true);
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        Alert.alert("Gagal", "Silakan login terlebih dahulu.");
+        return;
+      }
+
+      const { error } = await supabase.from("products").insert({
+        seller_id: user.id,
+        nama: nama.trim(),
+        deskripsi: deskripsi.trim(),
+        harga: hargaAngka,
+        kategori,
+        kondisi,
+        lokasi,
+        status: "tersedia",
+      });
+
+      if (error) {
+        console.log("ERROR SIMPAN BARANG:", error);
+        Alert.alert("Gagal", error.message);
+        return;
+      }
+
+      Alert.alert("Berhasil", "Barang berhasil ditambahkan!");
+    } catch (error) {
+      console.log("ERROR:", error);
+      Alert.alert("Gagal", "Terjadi kesalahan saat menyimpan barang.");
+    } finally {
+      setSedangMenyimpan(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -229,10 +300,11 @@ export default function TambahBarang() {
           borderRadius: 12,
           alignItems: "center",
         }}
-        onPress={() => {}}
+        onPress={simpanBarang}
+        disabled={sedangMenyimpan}
       >
         <Text style={{ color: "white", fontWeight: "bold", fontSize: 16 }}>
-          Simpan Barang
+          {sedangMenyimpan ? "Menyimpan..." : "Simpan Barang"}
         </Text>
       </Pressable>
     </ScrollView>
