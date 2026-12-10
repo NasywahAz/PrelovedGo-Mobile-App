@@ -4,15 +4,13 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { supabase } from "../../../lib/supabase";
 import { styles } from "../../constants/styles";
-import { ambilDaftarBarang } from "../../services/api";
-import type { ApiBarang } from "../../types/barang";
 
 type KategoriBarang = "Elektronik" | "Fashion" | "Alat Tulis" | "Lainnya";
 
 type FilterKategori = "Semua" | KategoriBarang;
 
 interface Barang {
-  id: number;
+  id: string;
   nama: string;
   kondisi: string;
   harga: number;
@@ -28,40 +26,11 @@ const daftarKategori: KategoriBarang[] = [
 ];
 
 const formatHarga = (harga: number): string => {
-  return "US$ " + harga.toLocaleString("en-US");
-};
-
-const ubahDataBarang = (data: ApiBarang[]): Barang[] => {
-  return data.map((item) => {
-    const kategoriAPI = item.category.toLowerCase();
-
-    let kategori: KategoriBarang = "Lainnya";
-
-    if (
-      kategoriAPI.includes("smartphone") ||
-      kategoriAPI.includes("laptop") ||
-      kategoriAPI.includes("electronics")
-    ) {
-      kategori = "Elektronik";
-    } else if (
-      kategoriAPI.includes("mens") ||
-      kategoriAPI.includes("womens") ||
-      kategoriAPI.includes("tops") ||
-      kategoriAPI.includes("shirt") ||
-      kategoriAPI.includes("shoe")
-    ) {
-      kategori = "Fashion";
-    }
-
-    return {
-      id: item.id,
-      nama: item.title,
-      kondisi: "Informasi kondisi belum tersedia",
-      harga: item.price,
-      lokasi: "Lokasi belum tersedia",
-      kategori,
-    };
-  });
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(harga);
 };
 
 export default function Home() {
@@ -78,8 +47,24 @@ export default function Home() {
         setIsLoading(true);
         setError("");
 
-        const dataAPI = await ambilDaftarBarang();
-        const hasilPemetaan = ubahDataBarang(dataAPI);
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, nama, kondisi, harga, lokasi, kategori")
+          .eq("status", "tersedia")
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          throw error;
+        }
+
+        const hasilPemetaan: Barang[] = (data ?? []).map((item) => ({
+          id: item.id,
+          nama: item.nama,
+          kondisi: item.kondisi,
+          harga: Number(item.harga),
+          lokasi: item.lokasi ?? "Lokasi belum tersedia",
+          kategori: item.kategori as KategoriBarang,
+        }));
 
         setBarangTersedia(hasilPemetaan);
       } catch (error) {
@@ -94,26 +79,6 @@ export default function Home() {
     };
 
     muatBarang();
-  }, []);
-
-  useEffect(() => {
-    const tesKoneksiSupabase = async () => {
-      try {
-        const { data, error } = await supabase.auth.getSession();
-
-        if (error) {
-          console.log("Supabase connection error:", error.message);
-          return;
-        }
-
-        console.log("Supabase berhasil diakses!");
-        console.log("Session:", data.session);
-      } catch (error) {
-        console.log("Gagal mengakses Supabase:", error);
-      }
-    };
-
-    tesKoneksiSupabase();
   }, []);
 
   const barangDitampilkan = barangTersedia.filter((barang) => {
