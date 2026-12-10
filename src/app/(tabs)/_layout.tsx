@@ -37,6 +37,19 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="tambah-barang"
+        options={{
+          title: "Jual",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="add-circle-outline"
+              size={size}
+              color={resolveIconColor(color)}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="chat"
         options={{
           title: "Chat",

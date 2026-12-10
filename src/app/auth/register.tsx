@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
@@ -41,6 +42,7 @@ export default function Register() {
           data: {
             nama: nama.trim(),
           },
+          emailRedirectTo: Linking.createURL("auth/callback"),
         },
       });
 

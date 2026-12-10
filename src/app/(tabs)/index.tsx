@@ -54,6 +54,7 @@ export default function Home() {
           .order("created_at", { ascending: false });
 
         if (error) {
+          console.log("ERROR SUPABASE:", error);
           throw error;
         }
 
@@ -68,10 +69,10 @@ export default function Home() {
 
         setBarangTersedia(hasilPemetaan);
       } catch (error) {
+        console.log("ERROR DETAIL:", error);
+
         setError(
-          error instanceof Error
-            ? error.message
-            : "Terjadi kesalahan saat mengambil barang",
+          error instanceof Error ? error.message : JSON.stringify(error),
         );
       } finally {
         setIsLoading(false);
