@@ -25,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    //Untuk memantau perubahan sesi login
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, currentSession) => {
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     });
 
+    //Untuk memeriksa sesi yang tersimpan saat aplikasi dibuka
     const loadSession = async () => {
       try {
         const { data, error } = await supabase.auth.getSession();
