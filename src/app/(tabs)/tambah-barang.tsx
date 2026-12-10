@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -17,15 +19,25 @@ const kategoriBarang = ["Elektronik", "Fashion", "Alat Tulis", "Lainnya"];
 const pilihanKondisi = ["Baru", "Seperti Baru", "Bekas"];
 
 export default function TambahBarang() {
+  // State formulir
   const [nama, setNama] = useState("");
   const [deskripsi, setDeskripsi] = useState("");
   const [harga, setHarga] = useState("");
   const [kategori, setKategori] = useState("");
   const [kondisi, setKondisi] = useState("");
+
+  // State lokasi
   const [lokasi, setLokasi] = useState("");
   const [memuatLokasi, setMemuatLokasi] = useState(false);
   const [errorLokasi, setErrorLokasi] = useState("");
 
+  // State foto
+  const [foto, setFoto] = useState<string | null>(null);
+
+  // State penyimpanan
+  const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+
+  // Fungsi deteksi lokasi
   const deteksiLokasi = async () => {
     try {
       setMemuatLokasi(true);
@@ -72,11 +84,31 @@ export default function TambahBarang() {
     }
   };
 
+  // Fungsi memilih foto dari galeri
+  const pilihFoto = async () => {
+    try {
+      const hasil = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!hasil.canceled) {
+        setFoto(hasil.assets[0].uri);
+      }
+    } catch (error) {
+      console.log("ERROR PILIH FOTO:", error);
+      Alert.alert("Gagal", "Tidak dapat membuka galeri.");
+    }
+  };
+
+  // Deteksi lokasi ketika halaman dibuka
   useEffect(() => {
     deteksiLokasi();
   }, []);
 
-  const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  // Fungsi menyimpan barang ke Supabase
   const simpanBarang = async () => {
     if (
       !nama.trim() ||
@@ -139,7 +171,10 @@ export default function TambahBarang() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+      contentContainerStyle={{
+        padding: 20,
+        paddingBottom: 40,
+      }}
       showsVerticalScrollIndicator={false}
     >
       <Text style={styles.sectionTitle}>Jual Barang</Text>
@@ -152,6 +187,7 @@ export default function TambahBarang() {
       <Text style={{ fontWeight: "bold", marginBottom: 8 }}>Foto Barang</Text>
 
       <Pressable
+        onPress={pilihFoto}
         style={{
           height: 150,
           borderWidth: 1,
@@ -161,14 +197,28 @@ export default function TambahBarang() {
           alignItems: "center",
           justifyContent: "center",
           marginBottom: 20,
+          overflow: "hidden",
         }}
       >
-        <Ionicons name="camera-outline" size={36} color="#2E8B57" />
-        <Text style={{ color: "#2E8B57", marginTop: 8 }}>Tambahkan Foto</Text>
+        {foto ? (
+          <Image
+            source={{ uri: foto }}
+            style={{ width: "100%", height: "100%" }}
+            resizeMode="cover"
+          />
+        ) : (
+          <>
+            <Ionicons name="camera-outline" size={36} color="#2E8B57" />
+            <Text style={{ color: "#2E8B57", marginTop: 8 }}>
+              Tambahkan Foto
+            </Text>
+          </>
+        )}
       </Pressable>
 
       {/* Nama Barang */}
       <Text style={{ fontWeight: "bold", marginBottom: 8 }}>Nama Barang</Text>
+
       <TextInput
         placeholder="Contoh: Laptop Asus VivoBook"
         value={nama}
@@ -178,6 +228,7 @@ export default function TambahBarang() {
 
       {/* Deskripsi */}
       <Text style={{ fontWeight: "bold", marginBottom: 8 }}>Deskripsi</Text>
+
       <TextInput
         placeholder="Jelaskan kondisi dan detail barang..."
         value={deskripsi}
@@ -190,6 +241,7 @@ export default function TambahBarang() {
 
       {/* Harga */}
       <Text style={{ fontWeight: "bold", marginBottom: 8 }}>Harga (Rp)</Text>
+
       <TextInput
         placeholder="Contoh: 150000"
         value={harga}
@@ -200,6 +252,7 @@ export default function TambahBarang() {
 
       {/* Kategori */}
       <Text style={{ fontWeight: "bold", marginBottom: 8 }}>Kategori</Text>
+
       <View
         style={{
           flexDirection: "row",
@@ -221,7 +274,11 @@ export default function TambahBarang() {
               borderColor: kategori === item ? "#2E8B57" : "#DDD",
             }}
           >
-            <Text style={{ color: kategori === item ? "#2E8B57" : "#555" }}>
+            <Text
+              style={{
+                color: kategori === item ? "#2E8B57" : "#555",
+              }}
+            >
               {item}
             </Text>
           </Pressable>
@@ -232,6 +289,7 @@ export default function TambahBarang() {
       <Text style={{ fontWeight: "bold", marginBottom: 8 }}>
         Kondisi Barang
       </Text>
+
       <View
         style={{
           flexDirection: "row",
@@ -253,7 +311,11 @@ export default function TambahBarang() {
               borderColor: kondisi === item ? "#2E8B57" : "#DDD",
             }}
           >
-            <Text style={{ color: kondisi === item ? "#2E8B57" : "#555" }}>
+            <Text
+              style={{
+                color: kondisi === item ? "#2E8B57" : "#555",
+              }}
+            >
               {item}
             </Text>
           </Pressable>
@@ -271,7 +333,12 @@ export default function TambahBarang() {
           marginBottom: 24,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+          }}
+        >
           <Ionicons name="location-outline" size={22} color="#2E8B57" />
 
           <Text style={{ marginLeft: 8, flex: 1, color: "#555" }}>
@@ -303,7 +370,13 @@ export default function TambahBarang() {
         onPress={simpanBarang}
         disabled={sedangMenyimpan}
       >
-        <Text style={{ color: "white", fontWeight: "bold", fontSize: 16 }}>
+        <Text
+          style={{
+            color: "white",
+            fontWeight: "bold",
+            fontSize: 16,
+          }}
+        >
           {sedangMenyimpan ? "Menyimpan..." : "Simpan Barang"}
         </Text>
       </Pressable>
